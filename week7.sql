@@ -1,0 +1,65 @@
+
+-- SHOW GRANTS FOR  'root'@'localhost';
+-- use fresher_db;
+-- SET SESSION cte_max_recursion_depth = 200001;
+
+-- CREATE TABLE orders_big (
+--   id INT PRIMARY KEY AUTO_INCREMENT,
+--   customer_id INT NOT NULL,
+--   status VARCHAR(20) NOT NULL,
+--   amount DECIMAL(10,2) NOT NULL,
+--   created_at DATETIME NOT NULL
+-- );
+
+-- INSERT INTO orders_big (customer_id, status, amount, created_at)
+-- WITH RECURSIVE seq (n) AS (
+--   SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 200000
+-- )
+-- SELECT
+--   FLOOR(1 + RAND() * 5000),
+--   ELT(FLOOR(1 + RAND() * 3), 'pending', 'paid', 'cancelled'),
+--   ROUND(RAND() * 5000, 2),
+--   DATE_SUB('2026-12-01 00:00:00', INTERVAL FLOOR(RAND() * 525600) MINUTE)
+-- FROM seq;
+-- EXPLAIN
+-- select * from orders_big e WHERE DATE(created_at) = '2026-06-15'
+-- create index idx_orders_big_created_at on orders_big (created_at);
+
+-- EXPLAIN SELECT * FROM orders_big WHERE  status = 'paid';
+-- CREATE INDEX idx_customer_status ON orders_big(customer_id, status);
+/*window function practise*/
+-- 1.Number each task inside its project, oldest first, using ROW_NUMBER (18 rows)
+	-- 	select id,title,project_id, created_at,
+-- 		ROW_NUMBER() over(
+-- 		PARTITION BY project_id
+-- 		order by created_at asc, id asc 
+-- 		)as task_number from tasks
+-- 2.The three most recent tasks of each project, in one query (9 rows)
+		-- WITH ranked_tasks AS( select id,title,project_id, created_at,
+		-- 		ROW_NUMBER() over(
+		-- 		PARTITION BY project_id
+		-- 		order by created_at asc, id asc 
+		-- 		)as task_number from tasks )
+		-- select * from ranked_tasks where task_number<=3
+-- 3.Rank tasks by estimated hours inside each priority with RANK, then with DENSE_RANK. Find where the two give different numbers and explain why
+-- 			select id,title,project_id,estimated_hours,priority,
+-- 			RANK() over(
+-- 			partition by priority
+-- 			order by estimated_hours desc
+-- 			)as task_rank, DENSE_RANK() OVER (
+-- 					PARTITION BY priority
+-- 					ORDER BY estimated_hours DESC
+-- 				) AS dense_task_rank
+-- 			 from tasks
+-- 4.For each task, show the created_at of the previous task in the same project, using LAG (18 rows)
+-- 					select id,title,project_id, created_at,
+-- 					LAG(created_at) over(
+-- 					partition by project_id
+-- 					order by created_at asc,id asc
+-- 					) as previous_createdAt from tasks
+-- 5.A running total of estimated hours inside each project, by created date (18 rows)
+-- select id,title,project_id, created_at,estimated_hours,
+-- sum(estimated_hours) over(
+-- partition by project_id
+-- order by created_at asc
+-- ) as total from tasks 
